@@ -678,7 +678,59 @@ const pages = {
       `;
 
       async function act(action,id) {
-        const errorBox = host.querySelector('#friend-error');
+  const errorBox = host.querySelector('#friend-error');
+
+  try {
+    if (action === 'send') {
+      const nick = id.toLowerCase();
+
+      const other = await run(
+        db.from('profiles').select('id').eq('nick',nick).maybeSingle()
+      );
+
+      if (!other) throw new Error('Player not found.');
+      if (other.id === me.id) throw new Error('You cannot add yourself.');
+
+      const existing = await run(
+        db.from('friend_requests')
+          .select('id,status')
+          .or(`and(sender_id.eq.${me.id},receiver_id.eq.${other.id}),and(sender_id.eq.${other.id},receiver_id.eq.${me.id})`)
+      );
+
+      if (existing.length) throw new Error('Request or friendship already exists.');
+
+      await run(db.from('friend_requests').insert({
+        sender_id:me.id,
+        receiver_id:other.id,
+        status:'pending'
+      }));
+    }
+
+    if (action === 'accept' || action === 'reject') {
+      await run(
+        db.from('friend_requests')
+          .update({status:action === 'accept' ? 'accepted' : 'rejected'})
+          .eq('id',id)
+          .eq('receiver_id',me.id)
+          .eq('status','pending')
+      );
+    }
+
+    if (action === 'cancel') {
+      await run(
+        db.from('friend_requests')
+          .delete()
+          .eq('id',id)
+          .eq('sender_id',me.id)
+          .eq('status','pending')
+      );
+    }
+
+    await pages.friends();
+  } catch(error) {
+    errorBox.textContent = error.message;
+  }
+}
 
         try {
           if (action === 'send') {
