@@ -1,4 +1,3 @@
-
 const app = document.querySelector('#app');
 const userBox = document.querySelector('#user');
 const topLogin = document.querySelector('#top-login');
@@ -76,6 +75,39 @@ const avatar = colors => `
     <div class="legs" style="background:${colors.legs}"></div>
   </div>
 `;
+
+function presenceBadge(friend) {
+  const status = String(
+    friend.presence_status || friend.status || ''
+  ).toLowerCase();
+
+  if (['online', 'active'].includes(status)) {
+    return '<span class="friend-presence online" title="Online"></span>';
+  }
+
+  if (['studio', 'in_studio', 'in studio'].includes(status)) {
+    return `
+      <span class="friend-presence studio" title="In Studio">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3.1 3.1-3-3z"/>
+        </svg>
+      </span>
+    `;
+  }
+
+  if (['game', 'in_game', 'in game', 'playing'].includes(status)) {
+    return `
+      <span class="friend-presence ingame" title="In Game">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 8h10a4 4 0 0 1 3.8 5l-1 3.2a2 2 0 0 1-3.2 1l-2.1-1.7h-5L7.4 17.2a2 2 0 0 1-3.2-1L3.2 13A4 4 0 0 1 7 8z"/>
+          <path d="M8 10.5v4M6 12.5h4M16 11.5h.01M18 13.5h.01"/>
+        </svg>
+      </span>
+    `;
+  }
+
+  return '';
+}
 
 function authenticatedShell() {
   app.innerHTML = `
@@ -170,6 +202,171 @@ function authenticatedShell() {
     </div>
 
     <style>
+      .home-welcome {
+        display:flex;
+        align-items:center;
+        gap:11px;
+        margin-bottom:15px;
+      }
+
+      .home-welcome .avatar {
+        width:42px;
+        height:48px;
+        flex:0 0 42px;
+        transform:scale(.62);
+        transform-origin:center;
+        margin:0 -8px 0 -7px;
+      }
+
+      .home-welcome h1 {
+        margin:0;
+        font-size:25px;
+      }
+
+      .friends-strip {
+        display:flex;
+        gap:17px;
+        overflow-x:auto;
+        overflow-y:hidden;
+        padding:12px 5px 15px;
+        scroll-behavior:smooth;
+        scrollbar-width:thin;
+        scrollbar-color:#9bbbd0 #e8e8e8;
+      }
+
+      .friend-tile {
+        flex:0 0 76px;
+        width:76px;
+        text-align:center;
+        min-width:0;
+      }
+
+      .friend-avatar-wrap {
+        width:62px;
+        height:62px;
+        margin:0 auto 7px;
+        position:relative;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        border-radius:50%;
+        background:#e5e5e5;
+        border:2px solid #c7c7c7;
+        overflow:visible;
+      }
+
+      .friend-avatar-wrap .avatar {
+        transform:scale(.58);
+        transform-origin:center;
+        margin:0;
+        flex:0 0 auto;
+      }
+
+      .friend-presence {
+        position:absolute;
+        width:19px;
+        height:19px;
+        right:-3px;
+        bottom:-2px;
+        border:2px solid white;
+        border-radius:50%;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        box-sizing:border-box;
+      }
+
+      .friend-presence.online {
+        background:#00b84a;
+      }
+
+      .friend-presence.studio {
+        background:#168bea;
+      }
+
+      .friend-presence.ingame {
+        background:#f3c928;
+      }
+
+      .friend-presence svg {
+        width:12px;
+        height:12px;
+        fill:none;
+        stroke:white;
+        stroke-width:2;
+        stroke-linecap:round;
+        stroke-linejoin:round;
+      }
+
+      .friend-name {
+        display:block;
+        font-size:12px;
+        color:#333;
+        font-weight:bold;
+        overflow-wrap:anywhere;
+        line-height:15px;
+      }
+
+      .friends-heading {
+        margin:0;
+        padding:0 0 9px;
+        border-bottom:1px solid #ddd;
+        color:#444;
+        font-size:19px;
+      }
+
+      .friends-strip-shell {
+        border:1px solid #ccc;
+        background:#fff;
+        padding:13px;
+      }
+
+      .gender-options {
+        display:flex;
+        justify-content:center;
+        gap:14px;
+        margin:10px 0;
+      }
+
+      .gender-option {
+        position:relative;
+        cursor:pointer;
+      }
+
+      .gender-option input {
+        position:absolute;
+        opacity:0;
+        width:1px;
+        height:1px;
+      }
+
+      .gender-circle {
+        width:43px;
+        height:43px;
+        border:2px solid #aaa;
+        border-radius:50%;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        color:#555;
+        background:#f5f5f5;
+        font-size:23px;
+        font-weight:bold;
+        transition:background .12s,border-color .12s,color .12s;
+      }
+
+      .gender-option input:checked + .gender-circle {
+        background:#d8edfa;
+        border-color:#00a2e8;
+        color:#0076b8;
+        box-shadow:0 0 0 2px #b8e4f8;
+      }
+
+      .gender-option input:focus-visible + .gender-circle {
+        outline:2px solid #168bea;
+        outline-offset:3px;
+      }
+
       @media(max-width:850px) {
         .site-layout {
           grid-template-columns:155px minmax(0,1fr) !important;
@@ -178,6 +375,7 @@ function authenticatedShell() {
           display:none !important;
         }
       }
+
       @media(max-width:560px) {
         .site-layout {
           grid-template-columns:1fr !important;
@@ -201,46 +399,16 @@ const pages = {
 
     host.innerHTML = `
       <div class="box">
-        <h1 style="
-          display:flex;
-          align-items:center;
-          gap:12px;
-          margin-top:0;
-        ">
-          <span style="
-            width:48px;
-            height:48px;
-            flex:0 0 48px;
-            border-radius:50%;
-            overflow:hidden;
-            background:#e5e5e5;
-            border:1px solid #ccc;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-          ">
-            <span style="
-              display:block;
-              transform:scale(.48);
-              transform-origin:center;
-            ">
-              ${avatar(me.colors)}
-            </span>
-          </span>
-          <span>Hello, ${escapeHTML(me.nick)}!</span>
-        </h1>
+        <div class="home-welcome">
+          ${avatar(me.colors)}
+          <h1>Hello, ${escapeHTML(me.nick)}!</h1>
+        </div>
 
-        <section style="
-          border:1px solid #ccc;
-          padding:14px;
-          background:white;
-        ">
-          <h2 style="
-            margin-top:0;
-            border-bottom:1px solid #ddd;
-            padding-bottom:9px;
-          ">Friends</h2>
-          <div id="home-friends">Loading friends...</div>
+        <section class="friends-strip-shell">
+          <h2 class="friends-heading">Friends</h2>
+          <div id="home-friends" class="friends-strip">
+            Loading friends...
+          </div>
         </section>
       </div>
 
@@ -286,26 +454,23 @@ const pages = {
 
       const friends = await run(
         db.from('profiles')
-          .select('id,nick,head,torso,legs')
+          .select('*')
           .in('id',ids)
       );
 
-      friendsBox.innerHTML = `
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px">
-          ${friends.map(friend => `
-            <div style="text-align:center;border:1px solid #ddd;padding:7px">
-              ${avatar({head:friend.head,torso:friend.torso,legs:friend.legs})}
-              <b style="font-size:12px;overflow-wrap:anywhere">${escapeHTML(friend.nick)}</b>
-            </div>
-          `).join('')}
+      friendsBox.innerHTML = friends.map(friend => `
+        <div class="friend-tile">
+          <div class="friend-avatar-wrap">
+            ${avatar({
+              head:friend.head,
+              torso:friend.torso,
+              legs:friend.legs
+            })}
+            ${presenceBadge(friend)}
+          </div>
+          <span class="friend-name">${escapeHTML(friend.nick)}</span>
         </div>
-      `;
-
-      friendsBox.querySelectorAll('.avatar').forEach(element => {
-        element.style.transform = 'scale(.55)';
-        element.style.transformOrigin = 'top center';
-        element.style.margin = '5px auto -40px';
-      });
+      `).join('');
     } catch (error) {
       friendsBox.textContent = 'Could not load friends: ' + error.message;
     }
@@ -573,95 +738,4 @@ function bindTopLogin() {
 function login() {
   const months = [
     'January','February','March','April','May','June',
-    'July','August','September','October','November','December'
-  ];
-
-  const monthOptions = months.map((month,index) =>
-    `<option value="${String(index+1).padStart(2,'0')}">${month}</option>`
-  ).join('');
-
-  const dayOptions = Array.from({length:31},(_,index) =>
-    `<option value="${String(index+1).padStart(2,'0')}">${index+1}</option>`
-  ).join('');
-
-  const currentYear = new Date().getFullYear();
-  const yearOptions = Array.from(
-    {length:currentYear-1920+1},
-    (_,index) => currentYear-index
-  ).map(year => `<option value="${year}">${year}</option>`).join('');
-
-  app.innerHTML = `
-    <section class="landing">
-      <div class="landing-visual">
-        <div class="landing-copy">
-          <h1>BETTER18</h1>
-          <p>You Make the Game</p>
-        </div>
-      </div>
-
-      <section class="signup-card">
-        <h2>SIGN UP AND START HAVING FUN!</h2>
-        <form id="signup-form">
-          <label>Username
-            <input name="nick" minlength="3" maxlength="20"
-              pattern="[A-Za-z0-9_]{3,20}" placeholder="Choose a username" required>
-          </label>
-          <label>Password
-            <input name="pass" type="password" minlength="6"
-              placeholder="Create a password" required>
-          </label>
-          <label>Confirm Password
-            <input name="confirm" type="password" minlength="6"
-              placeholder="Confirm your password" required>
-          </label>
-
-          <fieldset class="birthday-fields">
-            <legend>Birthday</legend>
-            <div class="birthday-selects">
-              <select name="month" required><option value="">Month</option>${monthOptions}</select>
-              <select name="day" required><option value="">Day</option>${dayOptions}</select>
-              <select name="year" required><option value="">Year</option>${yearOptions}</select>
-            </div>
-          </fieldset>
-
-          <fieldset class="gender-fields">
-            <legend>Gender</legend>
-            <div class="gender-options">
-              <label class="gender-option">
-                <input type="radio" name="gender" value="male">
-                <span>♂</span><span>Male</span>
-              </label>
-              <label class="gender-option">
-                <input type="radio" name="gender" value="female">
-                <span>♀</span><span>Female</span>
-              </label>
-            </div>
-          </fieldset>
-
-          <button type="submit" id="signup-submit">Sign Up</button>
-        </form>
-        <p class="auth-error" id="signup-error" role="alert"></p>
-        <p class="signup-login-note">Already have an account? Log in from the blue bar above.</p>
-      </section>
-    </section>
-  `;
-
-  const form = document.querySelector('#signup-form');
-  const errorBox = document.querySelector('#signup-error');
-  const button = document.querySelector('#signup-submit');
-
-  form.onsubmit = async event => {
-    event.preventDefault();
-    errorBox.textContent = '';
-    button.disabled = true;
-
-    const nick = form.elements.nick.value.trim().toLowerCase();
-    const password = form.elements.pass.value;
-    const confirmPassword = form.elements.confirm.value;
-    const month = Number(form.elements.month.value);
-    const day = Number(form.elements.day.value);
-    const year = Number(form.elements.year.value);
-    const gender = form.elements.gender.value || null;
-
-    try {
-      if (!/^[a-z0-9_]{3,20}$/.test(nick)) throw new Error('Username must be 3-20 characters.
+    'July','August','September','October','Novem
