@@ -392,3 +392,178 @@ const pages = {
 
     try {
       const requests = await run(
+        db.from('friend_requests')
+          .select('*')
+          .or(`sender_id.eq.${me.id},receiver_id.eq.${me.id}`)
+          .order('created_at',{ascending:false})
+      );
+
+      const ids = [...new Set(requests.flatMap(request => [
+        request.sender_id,request.receiver_id
+      ]))].filter(id => id !== me.id);
+
+      const people = ids.length ? await run(
+        db.from('profiles').select('id,nick').in('id',ids)
+      ) : [];
+
+      const getNick = id => escapeHTML(
+        people.find(person => person.id === id)?.nick || 'Unknown player'
+      );
+
+      const incoming = requests.filter(r => r.receiver_id === me.id && r.status === 'pending');
+      const sent = requests.filter(r => r.sender_id === me.id && r.status === 'pending');
+      const accepted = requests.filter(r => r.status === 'accepted');
+
+      const rows = (items, renderItem) =>
+        items.map(renderItem).join('') || '<p style="color:#888">Nothing here.</p>';
+
+      host.innerHTML = `
+        <div class="box">
+          <h1>Friends</h1>
+          <form id="add-friend" style="display:flex;gap:8px;flex-wrap:wrap">
+            <input name="nick" placeholder="Player username" required>
+            <button type="submit">Add Friend</button>
+          </form>
+          <p id="friend-error" style="color:#b33"></p>
+        </div>
+
+        <div class="box">
+          <h2>Incoming Requests</h2>
+          ${rows(incoming,r => `
+            <p><b>${getNick(r.sender_id)}</b>
+              <button data-act="accept" data-id="${r.id}">Accept</button>
+              <button data-act="reject" data-id="${r.id}">Reject</button>
+            </p>
+          `)}
+        </div>
+
+        <div class="box">
+          <h2>Your Friends</h2>
+          ${rows(accepted,r => `
+            <p><b>${getNick(r.sender_id === me.id ? r.receiver_id : r.sender_id)}</b></p>
+          `)}
+        </div>
+
+        <div class="box">
+          <h2>Sent Requests</h2>
+          ${rows(sent,r => `
+            <p><b>${getNick(r.receiver_id)}</b>
+              <button data-act="cancel" data-id="${r.id}">Cancel</button>
+            </p>
+          `)}
+        </div>
+      `;
+
+      async function act(action,id) {
+        const errorBox = host.querySelector('#friend-error');
+
+        try {
+          if (action === 'send') {
+            const nick = id.toLowerCase();
+
+            const other = await run(
+              db.from('profiles').select('id').eq('nick',nick).maybeSingle()
+            );
+
+            if (!other) throw new Error('Player not found.');
+            if (other.id === me.id) throw new Error('You cannot add yourself.');
+
+            const existing = await run(
+              db.from('friend_requests')
+                .select('id,status')
+                .or(`and(sender_id.eq.${me.id},receiver_id.eq.${other.id}),and(sender_id.eq.${other.id},receiver_id.eq.${me.id})`)
+            );
+
+            if (existing.length) throw new Error('Request or friendship already exists.');
+
+            await run(db.from('friend_requests').insert({
+              sender_id:me.id,receiver_id:other.id,status:'pending'
+            }));
+          }
+
+          if (action === 'accept' || action === 'reject') {
+            await run(
+              db.from('friend_requests')
+                .update({status:action === 'accept' ? 'accepted' : 'rejected'})
+                .eq('id',id)
+                .eq('receiver_id',me.id)
+                .eq('status','pending')
+            );
+          }
+
+          if (action === 'cancel') {
+            await run(
+              db.from('friend_requests')
+                .delete()
+                .eq('id',id)
+                .eq('sender_id',me.id)
+                .eq('status','pending')
+            );
+          }
+
+          await pages.friends();
+        } catch(error) {
+          errorBox.textContent = error.message;
+        }
+      }
+
+      host.querySelector('#add-friend').onsubmit = event => {
+        event.preventDefault();
+        act('send',event.target.nick.value.trim());
+      };
+
+      host.querySelectorAll('[data-act]').forEach(button => {
+        button.onclick = () => act(button.dataset.act,button.dataset.id);
+      });
+    } catch(error) {
+      host.innerHTML = `<div class="box"><h1>Friends</h1><p>${escapeHTML(error.message)}</p></div>`;
+    }
+  }
+};
+
+function bindTopLogin() {
+  if (!topLogin) return;
+
+  topLogin.hidden = !!me;
+
+  topLogin.onsubmit = async event => {
+    event.preventDefault();
+
+    const errorBox = document.querySelector('#top-login-error');
+    const button = topLogin.querySelector('button');
+    errorBox.textContent = '';
+    button.disabled = true;
+
+    const nick = topLogin.elements.nick.value.trim().toLowerCase();
+    const password = topLogin.elements.pass.value;
+
+    try {
+      if (!/^[a-z0-9_]{3,20}$/.test(nick)) throw new Error('Invalid username.');
+
+      await run(db.auth.signInWithPassword({
+        email:toAuthEmail(nick),password
+      }));
+
+      await loadMe();
+      if (!me) throw new Error('Profile not found.');
+
+      location.hash = 'home';
+      await render();
+    } catch(error) {
+      errorBox.textContent = error.message === 'Invalid login credentials'
+        ? 'Wrong username or password.'
+        : error.message;
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
+
+function login() {
+  const months = [
+    'January','February','March','April','May','June',
+    'July','August','September','October','November','December'
+  ];
+
+  const monthOptions = months.map((month,index) =>
+    `<option value="${String(index+1).padStart(2,'0')}">${month}</option>`
