@@ -1,3 +1,4 @@
+
 const app = document.querySelector('#app');
 const userBox = document.querySelector('#user');
 const topLogin = document.querySelector('#top-login');
@@ -738,4 +739,4 @@ function bindTopLogin() {
 function login() {
   const months = [
     'January','February','March','April','May','June',
-    'July','August','September','October','Novem
+    'July','August','September','October','Nove
