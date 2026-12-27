@@ -567,3 +567,196 @@ function login() {
 
   const monthOptions = months.map((month,index) =>
     `<option value="${String(index+1).padStart(2,'0')}">${month}</option>`
+  ).join('');
+
+  const dayOptions = Array.from({length:31},(_,index) =>
+    `<option value="${String(index+1).padStart(2,'0')}">${index+1}</option>`
+  ).join('');
+
+  const currentYear = new Date().getFullYear();
+  const yearOptions = Array.from(
+    {length:currentYear-1920+1},
+    (_,index) => currentYear-index
+  ).map(year => `<option value="${year}">${year}</option>`).join('');
+
+  app.innerHTML = `
+    <section class="landing">
+      <div class="landing-visual">
+        <div class="landing-copy">
+          <h1>BETTER18</h1>
+          <p>You Make the Game</p>
+        </div>
+      </div>
+
+      <section class="signup-card">
+        <h2>SIGN UP AND START HAVING FUN!</h2>
+        <form id="signup-form">
+          <label>Username
+            <input name="nick" minlength="3" maxlength="20"
+              pattern="[A-Za-z0-9_]{3,20}" placeholder="Choose a username" required>
+          </label>
+          <label>Password
+            <input name="pass" type="password" minlength="6"
+              placeholder="Create a password" required>
+          </label>
+          <label>Confirm Password
+            <input name="confirm" type="password" minlength="6"
+              placeholder="Confirm your password" required>
+          </label>
+
+          <fieldset class="birthday-fields">
+            <legend>Birthday</legend>
+            <div class="birthday-selects">
+              <select name="month" required><option value="">Month</option>${monthOptions}</select>
+              <select name="day" required><option value="">Day</option>${dayOptions}</select>
+              <select name="year" required><option value="">Year</option>${yearOptions}</select>
+            </div>
+          </fieldset>
+
+          <fieldset class="gender-fields">
+            <legend>Gender</legend>
+            <div class="gender-options">
+              <label class="gender-option">
+                <input type="radio" name="gender" value="male">
+                <span>♂</span><span>Male</span>
+              </label>
+              <label class="gender-option">
+                <input type="radio" name="gender" value="female">
+                <span>♀</span><span>Female</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <button type="submit" id="signup-submit">Sign Up</button>
+        </form>
+        <p class="auth-error" id="signup-error" role="alert"></p>
+        <p class="signup-login-note">Already have an account? Log in from the blue bar above.</p>
+      </section>
+    </section>
+  `;
+
+  const form = document.querySelector('#signup-form');
+  const errorBox = document.querySelector('#signup-error');
+  const button = document.querySelector('#signup-submit');
+
+  form.onsubmit = async event => {
+    event.preventDefault();
+    errorBox.textContent = '';
+    button.disabled = true;
+
+    const nick = form.elements.nick.value.trim().toLowerCase();
+    const password = form.elements.pass.value;
+    const confirmPassword = form.elements.confirm.value;
+    const month = Number(form.elements.month.value);
+    const day = Number(form.elements.day.value);
+    const year = Number(form.elements.year.value);
+    const gender = form.elements.gender.value || null;
+
+    try {
+      if (!/^[a-z0-9_]{3,20}$/.test(nick)) throw new Error('Username must be 3-20 characters.');
+      if (password.length < 6) throw new Error('Password must contain at least 6 characters.');
+      if (password !== confirmPassword) throw new Error('Passwords do not match.');
+
+      const birthday = new Date(year, month - 1, day);
+      if (!month || !day || !year ||
+          birthday.getFullYear() !== year ||
+          birthday.getMonth() !== month - 1 ||
+          birthday.getDate() !== day) {
+        throw new Error('Please enter a valid birthday.');
+      }
+
+      const { data, error } = await db.auth.signUp({
+        email: toAuthEmail(nick),
+        password
+      });
+      if (error) throw new Error(error.message);
+
+      if (!data.session) {
+        form.reset();
+        errorBox.textContent = 'Account created. Finish confirmation if required, then log in.';
+        return;
+      }
+
+      const birthdayValue = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+
+      await run(
+        db.from('profiles')
+          .update({ birthday: birthdayValue, gender })
+          .eq('id', data.user.id)
+      );
+
+      await loadMe(data.session);
+      if (!me) throw new Error('Profile could not be loaded.');
+      await render();
+    } catch (error) {
+      errorBox.textContent = error.message || 'Could not create account.';
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
+
+async function render() {
+  if (!authReady) return;
+
+  if (!me) {
+    if (userBox) userBox.innerHTML = '';
+    if (topLogin) topLogin.hidden = false;
+    login();
+    bindTopLogin();
+    return;
+  }
+
+  if (topLogin) topLogin.hidden = true;
+
+  if (userBox) {
+    userBox.innerHTML = `
+      <b>${escapeHTML(me.nick)}</b>
+      <button type="button" id="logout-button">Log Out</button>
+    `;
+
+    userBox.querySelector('#logout-button').onclick = async () => {
+      const { error } = await db.auth.signOut();
+      if (error) {
+        alert(error.message);
+        return;
+      }
+      me = null;
+      location.hash = '';
+      await render();
+    };
+  }
+
+  authenticatedShell();
+
+  const route = (location.hash || '#home').slice(1).toLowerCase();
+  const allowed = ['home', 'games', 'avatar', 'friends'];
+  const page = allowed.includes(route) ? route : 'home';
+
+  if (!allowed.includes(route)) history.replaceState(null, '', '#home');
+
+  document.querySelectorAll('.top-nav a').forEach(link => {
+    link.style.fontWeight = link.hash === '#' + page ? 'bold' : 'normal';
+  });
+
+  await pages[page]();
+}
+
+async function start() {
+  try {
+    await loadMe();
+  } catch (error) {
+    console.error('Better18 startup:', error);
+    me = null;
+  } finally {
+    authReady = true;
+    bindTopLogin();
+    await render();
+  }
+}
+
+window.addEventListener('hashchange', () => {
+  if (authReady && me) render();
+});
+
+start();
