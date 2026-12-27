@@ -201,36 +201,47 @@ const pages = {
 
     host.innerHTML = `
       <div class="box">
-        <h1>Hello, ${escapeHTML(me.nick)}!</h1>
-        <div style="
-          display:grid;
-          grid-template-columns:150px minmax(0,1fr);
-          gap:18px;
-          align-items:start;
-        " id="home-layout">
-          <section style="
-            text-align:center;
-            background:#f4f4f4;
-            border:1px solid #ddd;
-            padding:10px;
-          ">
-            ${avatar(me.colors)}
-            <b>${escapeHTML(me.nick)}</b>
-            <p style="font-size:12px;color:#888">Player</p>
-            <a href="#avatar">Edit Avatar</a>
-          </section>
-
-          <section style="
+        <h1 style="
+          display:flex;
+          align-items:center;
+          gap:12px;
+          margin-top:0;
+        ">
+          <span style="
+            width:48px;
+            height:48px;
+            flex:0 0 48px;
+            border-radius:50%;
+            overflow:hidden;
+            background:#e5e5e5;
             border:1px solid #ccc;
-            padding:14px;
-            background:white;
+            display:flex;
+            align-items:center;
+            justify-content:center;
           ">
-            <h2 style="margin-top:0;border-bottom:1px solid #ddd;padding-bottom:9px">
-              Friends
-            </h2>
-            <div id="home-friends">Loading friends...</div>
-          </section>
-        </div>
+            <span style="
+              display:block;
+              transform:scale(.48);
+              transform-origin:center;
+            ">
+              ${avatar(me.colors)}
+            </span>
+          </span>
+          <span>Hello, ${escapeHTML(me.nick)}!</span>
+        </h1>
+
+        <section style="
+          border:1px solid #ccc;
+          padding:14px;
+          background:white;
+        ">
+          <h2 style="
+            margin-top:0;
+            border-bottom:1px solid #ddd;
+            padding-bottom:9px;
+          ">Friends</h2>
+          <div id="home-friends">Loading friends...</div>
+        </section>
       </div>
 
       <div class="box">
@@ -653,6 +664,4 @@ function login() {
     const gender = form.elements.gender.value || null;
 
     try {
-      if (!/^[a-z0-9_]{3,20}$/.test(nick)) throw new Error('Username must be 3-20 characters.');
-      if (password.length < 6) throw new Error('Password must contain at least 6 characters.');
-            if (password !== confirmPassword) throw 
+      if (!/^[a-z0-9_]{3,20}$/.test(nick)) throw new Error('Username must be 3-20 characters.
