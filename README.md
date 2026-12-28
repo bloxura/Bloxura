@@ -1,55 +1,56 @@
-# BetterBlox
+Bloxura
 
-A classic Roblox-inspired revival project.
+A classic-inspired social gaming platform.
 
-BetterBlox is an independent community project inspired by the classic era of online gaming platforms. Its goal is to bring back the nostalgic experience of older Roblox interfaces while introducing modern features and customization.
+Bloxura is an independent community project built around the look and feel of classic online gaming websites, especially the 2015–2016 era. The project combines a nostalgic interface with modern web technology and its own identity.
 
-✨ Features
+✨ What is Bloxura?
 
-- Classic Eras – Switch between six visual eras: 2016, 2018, 2020, 2022, 2024 and 2026.
-- Custom Themes – Personalize the appearance of the platform.
-- Profiles – Create your own player identity.
-- Games – Discover and explore community-created experiences.
-- Friends – Connect with other players.
-- Avatar Customization – Customize your character.
-- Classic UI – Enjoy a nostalgic interface inspired by 2016.
-- BetterBlox News – Stay updated with project announcements.
+Bloxura aims to bring back the charm of the classic web: familiar navigation, player profiles, friends, and a place to discover community experiences.
 
-🚧 Development Status
+It is an independent project and is not an official Roblox service.
 
-BetterBlox is currently in early development.
+🚀 Features
 
-Features are being introduced gradually. Some features listed above are planned and are not yet functional.
+- Classic-inspired interface – A design influenced by the 2015–2016 era.
+- Player accounts – Registration and login.
+- Profiles – Individual player pages and avatar previews.
+- Friends – Send, accept, reject, and manage friend requests.
+- Home page – A player welcome panel, friends, game sections, and activity area.
+- Community experiences – A foundation for browsing games and experiences.
+- What's New – A place for project announcements.
 
-🎯 Project Goals
+Some areas are still being developed, and not every section is fully functional yet.
 
-Our goals are to:
+🛠️ Technology
 
-- Recreate the feeling of classic gaming platforms.
-- Build a community-driven experience.
-- Introduce modern functionality.
-- Preserve the nostalgia of older interface designs.
+- HTML
+- CSS
+- JavaScript
+- Supabase
 
-📌 Roadmap
+🗺️ Roadmap
 
-- [x] Initial project setup
-- [x] Classic homepage prototype
-- [x] Basic era selector
-- [ ] User registration and login
-- [ ] Player profiles
-- [ ] Avatar editor
-- [ ] Games directory
-- [ ] Friends system
-- [ ] BetterBlox Studio
-- [ ] Administration panel
+- [x] Initial website and classic-inspired layout
+- [x] Account registration and login
+- [x] Player profiles
+- [x] Basic friends and friend requests
+- [x] Classic-inspired home page
+- [ ] Complete games discovery experience
+- [ ] Expanded avatar customization
+- [ ] Functional activity feed
+- [ ] More community features
+- [ ] Administration tools
+
+📌 Project Status
+
+Bloxura is under active development. Features and interface details may change as the project grows.
 
 ⚠️ Disclaimer
 
-BetterBlox is an independent fan-made project. It is not affiliated with, endorsed by, or sponsored by Roblox Corporation.
-
-All original BetterBlox branding and code belong to their respective creators.
+Bloxura is an independent fan-made project. It is not affiliated with, endorsed by, or sponsored by Roblox Corporation. Any references to classic gaming interfaces are for inspiration only.
 
 ---
 
-BetterBlox
-Classic spirit. New generation.
+Bloxura
+Classic spirit. A new identity.
